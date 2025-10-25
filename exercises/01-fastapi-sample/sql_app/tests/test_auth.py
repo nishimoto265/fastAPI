@@ -31,3 +31,16 @@ def test_invalid_token_rejected(client, create_user_and_token):
     create_user_and_token(email="rogue@example.com")
     response = client.get("/users/", headers={"X-API-TOKEN": "totally-invalid-token"})
     assert response.status_code == 401
+
+
+def test_inactive_user_token_rejected(client, create_user_and_token, auth_headers):
+    create_user_and_token(email="keeper@example.com")
+    target_id, target_token = create_user_and_token(email="inactive@example.com")
+
+    delete_response = client.delete(
+        f"/users/{target_id}", headers=auth_headers(target_token)
+    )
+    assert delete_response.status_code == 204
+
+    response = client.get("/users/", headers=auth_headers(target_token))
+    assert response.status_code == 401

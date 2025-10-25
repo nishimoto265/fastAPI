@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
 
 class ItemBase(BaseModel):
@@ -21,7 +21,7 @@ class Item(ItemBase):
 
 
 class UserBase(BaseModel):
-    email: str
+    email: EmailStr
 
 
 class UserCreate(UserBase):
@@ -31,7 +31,15 @@ class UserCreate(UserBase):
 class User(UserBase):
     id: int
     is_active: bool
-    items: List[Item] = []
 
     class Config:
         orm_mode = True
+
+
+class UserWithItems(User):
+    items: List[Item] = []
+
+
+class UserCreateResponse(BaseModel):
+    user: UserWithItems
+    api_token: str

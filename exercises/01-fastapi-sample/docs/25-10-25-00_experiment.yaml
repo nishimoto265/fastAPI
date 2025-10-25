@@ -22,3 +22,21 @@
     - "export PATH=\"$HOME/Library/Python/3.9/bin:$PATH\" && poetry run pytest"
   result: "Red phase achieved; tests fail due to absent token response and auth enforcement."
   notes: "LibreSSL warning from urllib3 noted; non-blocking for local dev."
+- timestamp: "2025-10-25T01:25:00Z"
+  summary: "Expanded test suite for /me/items and user deletion"
+  details:
+    - "Added pytest cases covering /me/items, item creation auth, and health-check access."
+    - "Added user deletion scenarios including transfer, forbidden access, conflict, and not-found cases."
+    - "Implemented requisite endpoint adjustments to satisfy new tests."
+  commands:
+    - "export PATH=\"$HOME/Library/Python/3.9/bin:$PATH\" && poetry run pytest"
+  result: "All 13 tests green."
+  notes: "Proceed to final documentation review and plan checklist updates before closing out."
+- timestamp: "2025-10-25T01:30:00Z"
+  summary: "Final regression via make test"
+  details:
+    - "Executed project-standard test command to confirm integration."
+  commands:
+    - "export PATH=\"$HOME/Library/Python/3.9/bin:$PATH\" && make test"
+  result: "make test reports 13 passing tests."
+  notes: "Ready for documentation wrap-up and commit."
