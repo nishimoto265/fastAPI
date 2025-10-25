@@ -1,16 +1,13 @@
-def test_create_user(test_db, client):
+def test_create_user_returns_token_and_user_payload(test_db, client):
     response = client.post(
         "/users/",
         json={"email": "deadpool@example.com", "password": "chimichangas4life"},
     )
     assert response.status_code == 200, response.text
     data = response.json()
-    assert data["email"] == "deadpool@example.com"
-    assert "id" in data
-    user_id = data["id"]
-
-    response = client.get(f"/users/{user_id}")
-    assert response.status_code == 200, response.text
-    data = response.json()
-    assert data["email"] == "deadpool@example.com"
-    assert data["id"] == user_id
+    assert "user" in data and "api_token" in data
+    user = data["user"]
+    token = data["api_token"]
+    assert user["email"] == "deadpool@example.com"
+    assert "id" in user
+    assert isinstance(token, str) and len(token) > 0

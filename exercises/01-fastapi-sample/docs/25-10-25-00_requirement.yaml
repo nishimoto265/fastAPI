@@ -1,0 +1,85 @@
+---
+meta:
+  created: "2025-10-25T00:00:00Z"
+  updated: "2025-10-25T00:15:00Z"
+  authors:
+    - "Codex assistant (GPT-5)"
+  context: "ABEJA system-dev coding interview / FastAPI sample enhancement"
+
+goals:
+  - "Introduce header-based API authentication while preserving existing functionality."
+  - "Enable self-focused item retrieval and safe user deactivation workflows."
+  - "Document deployment considerations for a managed cloud environment (AWS/GCP)."
+
+constraints:
+  runtime: "Python 3.8+"
+  dependencies: "Use only libraries already bundled with the template project (FastAPI stack)."
+  environment_management: "Primary tool is Poetry; commands such as `poetry install`, `poetry run`, `make dev`, `make test` must succeed."
+  persistence: "SQLite for local/testing; plan for RDB migration in deployment discussion."
+
+definitions:
+  api_token: "Opaque credential issued per user and presented via the X-API-TOKEN header."
+  active_user: "User record with is_active == True."
+  current_user: "Authenticated user resolved from X-API-TOKEN."
+
+process_requirements:
+  - "Follow Test-Driven Development (t-wada TTD): Red → Green → Refactor for each functional slice."
+  - "At each milestone, update docs/experiment.yaml with timestamp, summary, commands, outcomes, and notes."
+  - "Commit to git at logical checkpoints with descriptive messages; do not squash intermediate steps unless instructed."
+
+functional_requirements:
+  authentication:
+    - "Issue an API token whenever a user is created via POST /users/."
+    - "Persist only a hash of the token (plaintext returned once at creation)."
+    - "Require X-API-TOKEN for every endpoint except POST /users/ (user bootstrap) and GET /health-check."
+    - "Reject requests with missing/invalid tokens or inactive users with HTTP 401."
+  users:
+    - "POST /users/: create user records; response payload returns user data plus plaintext token."
+    - "GET /users/ and GET /users/{user_id}: return user data for authenticated callers."
+    - "DELETE /users/{user_id}: logical delete (set is_active=False) allowed only for the current user."
+  items:
+    - "POST /users/{user_id}/items/: create items linked to the target user (existing behavior retained, auth required)."
+    - "GET /items/: list all items for authenticated callers (existing functionality gated by auth)."
+    - "GET /me/items: return only items owned by the current user."
+  user_deactivation_rules:
+    - "On DELETE /users/{user_id}, transfer all of the target user's items to the active user with the smallest id."
+    - "If no other active user exists, respond with HTTP 409 (Conflict) and keep the user active."
+
+non_functional_requirements:
+  security:
+    - "Use HMAC-SHA256 with environment secret APP_TOKEN_SECRET to hash tokens."
+    - "Fail fast without silent fallbacks; propagate HTTP errors according to spec."
+  observability:
+    - "Emit structured logs (level, event, user_id where available) for: token issuance, auth success/failure (without exposing plaintext tokens), item transfer outcomes, and exceptional paths."
+    - "Ensure logs provide enough detail to trace failures while masking sensitive values."
+  maintainability:
+    - "Structure auth utilities (token generation, hashing, dependency) in a dedicated module."
+    - "Keep existing project layout (FastAPI SQLAlchemy sample) intact."
+
+testing_requirements:
+  coverage:
+    - "Update all existing API tests to include X-API-TOKEN headers where required."
+    - "Add tests verifying token issuance, authentication enforcement, /me/items behavior, and user deletion edge cases (403/409 paths)."
+  tooling: "`pytest` executed via `make test` (must pass)."
+
+operations_and_deployment:
+  aws_reference:
+    - "Containerized app on ECS Fargate behind an ALB hitting /health-check."
+    - "Aurora PostgreSQL (or RDS PostgreSQL) as managed database."
+    - "Secrets Manager for APP_TOKEN_SECRET and DB credentials."
+    - "CloudWatch for logs/metrics, CodeDeploy or blue/green for rollout."
+  gcp_reference:
+    - "Cloud Run service connected to Cloud SQL for PostgreSQL."
+    - "Secret Manager for credential storage, Cloud Logging/Monitoring for observability."
+    - "Artifact Registry + Cloud Build (or GitHub Actions) for CI/CD."
+
+acceptance_criteria:
+  - "API enforces authentication exactly per rules above; GET /health-check remains open."
+  - "DELETE /users/{user_id} honors authorization, performs item transfer, and returns correct HTTP status codes."
+  - "All tests (existing + new) pass via make test."
+  - "Deployment considerations documented sufficiently for discussion."
+
+open_questions:
+  - "Should token rotation/revocation be supported beyond initial issuance? (default: not implemented)."
+  - "Is POST /users/{user_id}/items/ expected to enforce ownership constraints in future iterations?"
+  - "Should password hashing be upgraded (e.g., PBKDF2) within current scope?"
